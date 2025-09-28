@@ -1,22 +1,18 @@
 import threading
 import random
-import numpy as np
-from pydub import AudioSegment
-from pydub.utils import make_chunks
 import tkinter as tk
 import pygame
 
 class RealEqualizer:
-    def __init__(self, root, audio_path, x=500, y=100, num_bars=30, bar_width=12, max_height=200, divisor=5000):
+    def __init__(self, root, audio_path, x=500, y=100, num_bars=30, bar_width=12, max_height=200):
         self.root = root
         self.audio_path = audio_path
         self.num_bars = num_bars
         self.bar_width = bar_width
         self.max_height = max_height
-        self.divisor = divisor
         self.colors = ["#0B3D91", "#4B0082", "#1F305E", "#3A0071", "#2C2C54", "#2A2A72"]
 
-        self.eq_canvas = tk.Canvas(root, width=num_bars*bar_width, height=max_height, bg="#121212", highlightthickness=0)
+        self.eq_canvas = tk.Canvas(root, width=num_bars*bar_width, height=max_height, bg="#1a1a1a", highlightthickness=0)
         self.eq_canvas.place(x=x, y=y)
 
         self.eq_bars = [self.eq_canvas.create_rectangle(
@@ -24,45 +20,42 @@ class RealEqualizer:
                             fill=random.choice(self.colors))
                         for i in range(num_bars)]
 
-        try:
-            self.song = AudioSegment.from_file(audio_path)
-            self.chunk_ms = 50
-            self.chunks = make_chunks(self.song, self.chunk_ms)
-            self.last_values = [0]*num_bars
-            # Reproducir canción con pygame
-            pygame.mixer.music.load(audio_path)
-            threading.Thread(target=self.play_and_update, daemon=True).start()
-        except Exception as e:
-            print(f"Error al cargar el ecualizador: {e}")
-            # Opcional: mostrar mensaje en UI
-            tk.Label(self.root, text="Error: No se pudo cargar el ecualizador", bg="#121212", fg="#ff0000").place(x=x, y=y)
+        self.last_values = [0]*num_bars
+        # Simular ecualizador sin FFmpeg
+        threading.Thread(target=self.simulate_equalizer, daemon=True).start()
 
-    def play_and_update(self):
-        pygame.mixer.music.play()
-        for chunk in self.chunks:
+    def simulate_equalizer(self):
+        while True:
             if not pygame.mixer.music.get_busy():
-                break
-
-            try:
-                samples = np.array(chunk.get_array_of_samples())
-                fft = np.abs(np.fft.fft(samples))[:len(samples)//2]
-                step = max(1, len(fft)//self.num_bars)
-
+                # Reset bars when not playing
                 for i in range(self.num_bars):
-                    value = np.mean(fft[i*step:(i+1)*step])
-                    h = min(int(value/self.divisor), self.max_height)
-                    self.last_values[i] = 0.8*self.last_values[i] + 0.2*h
-
                     self.eq_canvas.coords(self.eq_bars[i],
                                           i*self.bar_width,
-                                          self.max_height-self.last_values[i],
+                                          self.max_height,
                                           i*self.bar_width+self.bar_width-2,
                                           self.max_height)
-
-                    color = "#FF0000" if self.last_values[i] > self.max_height*0.7 else random.choice(self.colors)
-                    self.eq_canvas.itemconfig(self.eq_bars[i], fill=color)
-
-                self.root.update()
-            except Exception as e:
-                print(f"Error en procesamiento de audio: {e}")
+                self.root.after(100, self.simulate_equalizer)
                 break
+
+            for i in range(self.num_bars):
+                # Simular valores: bajos más altos, con variación Dub
+                base_height = random.randint(20, self.max_height//2)
+                if i < 10:  # Bajos Dub: más prominentes
+                    base_height = random.randint(self.max_height//3, self.max_height)
+                self.last_values[i] = 0.7*self.last_values[i] + 0.3*base_height
+
+                self.eq_canvas.coords(self.eq_bars[i],
+                                      i*self.bar_width,
+                                      self.max_height-self.last_values[i],
+                                      i*self.bar_width+self.bar_width-2,
+                                      self.max_height)
+
+                # Énfasis Dub en bajos
+                if i < 10:  # Bajos
+                    color = "#00FF00" if self.last_values[i] > self.max_height*0.6 else "#FFFF00"  # Verde para bajos Dub
+                else:
+                    color = random.choice(self.colors)
+                self.eq_canvas.itemconfig(self.eq_bars[i], fill=color)
+
+            self.root.update()
+            pygame.time.wait(50)  # 20 FPS
