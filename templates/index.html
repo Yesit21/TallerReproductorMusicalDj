@@ -124,6 +124,12 @@
             font-size: 24px;
         }
 
+        .control-btn {
+            font-size: 14px;
+            padding: 8px 12px;
+            min-width: 80px;
+        }
+
         .volume-container {
             display: flex;
             align-items: center;
@@ -219,6 +225,147 @@
             animation: bounce 0.5s infinite;
         }
 
+        .url-input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .url-input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .url-input:focus {
+            border-color: #4ecdc4;
+        }
+
+        .url-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .download-btn {
+            padding: 12px 20px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .download-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .search-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .search-input:focus {
+            border-color: #ff6b6b;
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .search-btn {
+            padding: 12px 20px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .search-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .search-results {
+            max-height: 400px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+
+        .result-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-bottom: 5px;
+        }
+
+        .result-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .result-thumbnail {
+            width: 80px;
+            height: 60px;
+            border-radius: 5px;
+            object-fit: cover;
+        }
+
+        .result-info {
+            flex: 1;
+        }
+
+        .result-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+            margin-bottom: 2px;
+        }
+
+        .result-channel {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .download-result-btn {
+            padding: 5px 10px;
+            background: #4ecdc4;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
         @keyframes bounce {
             0%, 20%, 50%, 80%, 100% {
                 transform: translateY(0);
@@ -269,10 +416,25 @@
             <button class="control-btn" id="nextBtn">⏭</button>
         </div>
 
+        <div class="controls" style="margin-top: 10px;">
+            <button class="control-btn" id="shuffleBtn">🔀 Shuffle</button>
+            <button class="control-btn" id="repeatBtn">🔁 Repeat</button>
+        </div>
+
         <div class="volume-container">
             <span>🔊</span>
             <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.1" value="0.5">
         </div>
+
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Busca en YouTube o Spotify..." class="search-input">
+            <button id="searchBtn" class="search-btn">🔍 Buscar</button>
+        </div>
+
+        <div id="searchResults" class="search-results" style="display: none;">
+            <!-- Search results will appear here -->
+        </div>
+
 
         <div class="drop-zone" id="dropZone">
             <div class="drop-content">
@@ -301,6 +463,9 @@
             const playlist = document.getElementById('playlist');
             const dropZone = document.getElementById('dropZone');
             const fileInput = document.getElementById('fileInput');
+            const searchInput = document.getElementById('searchInput');
+            const searchBtn = document.getElementById('searchBtn');
+            const searchResults = document.getElementById('searchResults');
 
             // Drag & Drop functionality
             dropZone.addEventListener('click', () => fileInput.click());
@@ -325,6 +490,117 @@
                 const files = Array.from(e.target.files);
                 uploadFiles(files);
             });
+
+            searchBtn.addEventListener('click', () => {
+                const query = searchInput.value.trim();
+                if (query) {
+                    searchYouTube(query);
+                } else {
+                    alert('Por favor ingresa un término de búsqueda');
+                }
+            });
+
+            searchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    searchBtn.click();
+                }
+            });
+
+
+            function searchYouTube(query) {
+                searchBtn.textContent = '⏳ Buscando...';
+                searchBtn.disabled = true;
+
+                fetch('/api/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.results) {
+                        displaySearchResults(data.results);
+                        searchResults.style.display = 'block';
+                    } else {
+                        alert('Error en búsqueda: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error al buscar en YouTube');
+                })
+                .finally(() => {
+                    searchBtn.textContent = '🔍 Buscar';
+                    searchBtn.disabled = false;
+                });
+            }
+
+            function downloadFromResult(url) {
+                searchBtn.textContent = '⏳ Descargando...';
+                searchBtn.disabled = true;
+
+                fetch('/api/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: url })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        searchResults.style.display = 'none';
+                        updatePlaylist();
+                        alert('Canción descargada y agregada a la playlist!');
+                    } else {
+                        alert('Error al descargar: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error al descargar la canción');
+                })
+                .finally(() => {
+                    searchBtn.textContent = '🔍 Buscar';
+                    searchBtn.disabled = false;
+                });
+            }
+
+            function displaySearchResults(results) {
+                searchResults.innerHTML = '<h3 style="color: white; margin-bottom: 10px;">Resultados de YouTube:</h3>';
+                results.forEach(result => {
+                    const item = document.createElement('div');
+                    item.className = 'result-item';
+
+                    const img = document.createElement('img');
+                    img.src = result.thumbnail;
+                    img.alt = 'Thumbnail';
+                    img.className = 'result-thumbnail';
+
+                    const info = document.createElement('div');
+                    info.className = 'result-info';
+
+                    const title = document.createElement('div');
+                    title.className = 'result-title';
+                    title.textContent = result.title;
+
+                    const channel = document.createElement('div');
+                    channel.className = 'result-channel';
+                    channel.textContent = result.channel;
+
+                    const button = document.createElement('button');
+                    button.className = 'download-result-btn';
+                    button.textContent = '⬇';
+                    button.addEventListener('click', () => downloadFromResult(result.url));
+
+                    info.appendChild(title);
+                    info.appendChild(channel);
+
+                    item.appendChild(img);
+                    item.appendChild(info);
+                    item.appendChild(button);
+
+                    searchResults.appendChild(item);
+                });
+            }
 
             function uploadFiles(files) {
                 const mp3Files = files.filter(file => file.type === 'audio/mpeg' || file.name.endsWith('.mp3'));
@@ -371,6 +647,9 @@
                 });
             }
 
+            let currentDuration = 0;
+            let timeUpdateInterval = null;
+
             function playSong(index) {
                 fetch(`/api/play/${index}`, { method: 'POST' })
                 .then(response => response.json())
@@ -378,9 +657,33 @@
                     if (data.title) {
                         document.getElementById('songTitle').textContent = data.title;
                         document.getElementById('artist').textContent = data.artist;
+                        currentDuration = data.duration || 0;
+                        document.getElementById('totalTime').textContent = formatTime(currentDuration);
                         playBtn.textContent = '⏸';
+                        startTimeUpdate();
                     }
                 });
+            }
+
+            function formatTime(seconds) {
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${mins}:${secs.toString().padStart(2, '0')}`;
+            }
+
+            function startTimeUpdate() {
+                if (timeUpdateInterval) clearInterval(timeUpdateInterval);
+                let currentTime = 0;
+                timeUpdateInterval = setInterval(() => {
+                    currentTime += 1;
+                    if (currentTime <= currentDuration) {
+                        document.getElementById('currentTime').textContent = formatTime(currentTime);
+                        const progressPercent = (currentTime / currentDuration) * 100;
+                        document.getElementById('progressFill').style.width = `${progressPercent}%`;
+                    } else {
+                        clearInterval(timeUpdateInterval);
+                    }
+                }, 1000);
             }
 
             // Basic functionality (will be enhanced with Flask)
@@ -399,6 +702,9 @@
                     if (data.title) {
                         document.getElementById('songTitle').textContent = data.title;
                         document.getElementById('artist').textContent = data.artist;
+                        currentDuration = data.duration || 0;
+                        document.getElementById('totalTime').textContent = formatTime(currentDuration);
+                        startTimeUpdate();
                     }
                 });
             });
@@ -410,6 +716,9 @@
                     if (data.title) {
                         document.getElementById('songTitle').textContent = data.title;
                         document.getElementById('artist').textContent = data.artist;
+                        currentDuration = data.duration || 0;
+                        document.getElementById('totalTime').textContent = formatTime(currentDuration);
+                        startTimeUpdate();
                     }
                 });
             });
@@ -430,6 +739,36 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ volume: parseFloat(volumeSlider.value) })
+                });
+            });
+
+            // Shuffle and Repeat controls
+            const shuffleBtn = document.getElementById('shuffleBtn');
+            const repeatBtn = document.getElementById('repeatBtn');
+
+            shuffleBtn.addEventListener('click', function() {
+                fetch('/api/shuffle', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    alert(data.message);
+                    updatePlaylist(); // Refresh playlist display
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error al activar shuffle');
+                });
+            });
+
+            repeatBtn.addEventListener('click', function() {
+                fetch('/api/repeat', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    alert(data.message);
+                    repeatBtn.textContent = data.repeat ? '🔁 Repeat ON' : '🔁 Repeat OFF';
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error al cambiar modo repeat');
                 });
             });
 

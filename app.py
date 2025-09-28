@@ -1,7 +1,12 @@
 from flask import Flask, render_template, request, jsonify
 import os
 import pygame
+import threading
+import time
 from werkzeug.utils import secure_filename
+from mutagen.mp3 import MP3
+from googleapiclient.discovery import build
+import yt_dlp
 from models.song import Song
 from structures.doubly_linked_list import DoublyLinkedList
 from utils.player import Player
@@ -9,6 +14,11 @@ from utils.player import Player
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = os.path.join(os.path.dirname(__file__), 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024  # 100MB max
+
+# YouTube API Configuration
+# Get your API key from: https://console.developers.google.com/
+YOUTUBE_API_KEY = os.environ.get('YOUTUBE_API_KEY', 'AIzaSyDCqiDn0-H9zjnC3xw02bF931quai3ZBrU')
+youtube = build('youtube', 'v3', developerKey=YOUTUBE_API_KEY)
 
 # Create uploads directory if it doesn't exist
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
@@ -38,7 +48,8 @@ def get_playlist():
         songs.append({
             'title': node.song.title,
             'artist': node.song.artist,
-            'path': node.song.path
+            'path': node.song.path,
+            'duration': node.song.duration
         })
         node = node.next
     return jsonify(songs)
@@ -58,6 +69,7 @@ def play_song(index):
         return jsonify({
             'title': node.song.title,
             'artist': node.song.artist,
+            'duration': node.song.duration,
             'status': 'playing'
         })
     return jsonify({'error': 'Song not found'}), 404
@@ -84,6 +96,7 @@ def next_song():
         return jsonify({
             'title': next_s.title,
             'artist': next_s.artist,
+            'duration': next_s.duration,
             'status': 'playing'
         })
     return jsonify({'error': 'No next song'}), 404
@@ -96,6 +109,7 @@ def prev_song():
         return jsonify({
             'title': prev_s.title,
             'artist': prev_s.artist,
+            'duration': prev_s.duration,
             'status': 'playing'
         })
     return jsonify({'error': 'No previous song'}), 404
@@ -105,6 +119,17 @@ def set_volume():
     volume = float(request.json.get('volume', 0.5))
     player.set_volume(volume)
     return jsonify({'volume': volume})
+
+@app.route('/api/shuffle', methods=['POST'])
+def toggle_shuffle():
+    playlist.shuffle()
+    return jsonify({'message': 'Playlist shuffled', 'status': 'success'})
+
+@app.route('/api/repeat', methods=['POST'])
+def toggle_repeat():
+    playlist.toggle_repeat()
+    status = "activado" if playlist.repeat else "desactivado"
+    return jsonify({'message': f'Modo repeat {status}', 'repeat': playlist.repeat})
 
 @app.route('/api/upload', methods=['POST'])
 def upload_file():
@@ -122,12 +147,138 @@ def upload_file():
 
         # Extract title from filename (remove .mp3)
         title = os.path.splitext(filename)[0]
-        song = Song(title, "Desconocido", file_path)
+
+        # Get duration
+        duration = 0
+        try:
+            audio = MP3(file_path)
+            duration = int(audio.info.length)
+        except:
+            duration = 0
+
+        song = Song(title, "Desconocido", file_path, duration)
         playlist.add_song_end(song)
 
-        return jsonify({'success': True, 'filename': filename})
+        return jsonify({'success': True, 'filename': filename, 'duration': duration})
     else:
         return jsonify({'error': 'Invalid file type'}), 400
+
+@app.route('/api/download', methods=['POST'])
+def download_song():
+    data = request.get_json()
+    url = data.get('url', '').strip()
+
+    if not url:
+        return jsonify({'error': 'URL requerida'}), 400
+
+    try:
+        # Generar nombre único para el archivo
+        import uuid
+        filename = f"{uuid.uuid4().hex}.mp3"
+        output_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+
+        # Rutas de FFmpeg
+        ffmpeg_dir = os.path.join(os.path.dirname(__file__), 'ffmpeg', 'ffmpeg-8.0-essentials_build', 'bin')
+        ffmpeg_path = os.path.join(ffmpeg_dir, 'ffmpeg.exe')
+        ffprobe_path = os.path.join(ffmpeg_dir, 'ffprobe.exe')
+
+        # Configuración de yt-dlp para descarga rápida y calidad decente
+        ydl_opts = {
+            'format': 'bestaudio[abr<=160]/bestaudio/best[abr<=160]',  # Buena calidad pero no máxima
+            'postprocessors': [{
+                'key': 'FFmpegExtractAudio',
+                'preferredcodec': 'mp3',
+                'preferredquality': '160',  # Calidad buena
+            }],
+            'outtmpl': output_path.replace('.mp3', ''),  # Sin extensión, el postprocessor la agrega
+            'noplaylist': True,
+            'quiet': True,  # Silencioso para mejor UX
+            'no_warnings': True,
+            'ffmpeg_location': ffmpeg_path,
+            'ffprobe_location': ffprobe_path,
+            'concurrent_fragment_downloads': 8,  # Descargas paralelas optimizadas
+            'buffersize': 2*1024*1024,  # Buffer grande para velocidad
+            'http_chunk_size': 2*1048576,  # Chunks grandes
+            'retries': 3,  # Reintentos para estabilidad
+            'fragment_retries': 3,
+        }
+
+        # Descargar con yt-dlp
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            title = info.get('title', 'Canción descargada')
+
+        # Verificar que el archivo existe (yt-dlp puede cambiar el nombre)
+        import glob
+        pattern = output_path.replace('.mp3', '*.mp3')
+        matching_files = glob.glob(pattern)
+        if matching_files:
+            actual_path = matching_files[0]  # Tomar el primer archivo que coincida
+        else:
+            return jsonify({'error': 'Archivo no encontrado después de descarga'}), 500
+
+        # Obtener duración
+        duration = 0
+        try:
+            audio = MP3(actual_path)
+            duration = int(audio.info.length)
+        except:
+            duration = 0
+
+        # Agregar a playlist
+        song = Song(title, "YouTube/Spotify", actual_path, duration)
+        playlist.add_song_end(song)
+
+        return jsonify({
+            'success': True,
+            'filename': filename,
+            'title': title,
+            'duration': duration
+        })
+
+    except Exception as e:
+        return jsonify({'error': f'Error al descargar: {str(e)}'}), 500
+
+@app.route('/api/search', methods=['POST'])
+def search_youtube():
+    data = request.get_json()
+    query = data.get('query', '').strip()
+
+    if not query:
+        return jsonify({'error': 'Query requerida'}), 400
+
+    if YOUTUBE_API_KEY == 'YOUR_API_KEY_HERE':
+        return jsonify({'error': 'YouTube API key no configurada. Obtén una en https://console.developers.google.com/'}), 500
+
+    try:
+        request_yt = youtube.search().list(
+            part='snippet',
+            q=query,
+            type='video',
+            maxResults=10,
+            order='relevance'
+        )
+        response = request_yt.execute()
+
+        results = []
+        for item in response['items']:
+            video_id = item['id']['videoId']
+            title = item['snippet']['title']
+            thumbnail = item['snippet']['thumbnails']['default']['url']
+            channel = item['snippet']['channelTitle']
+
+            results.append({
+                'videoId': video_id,
+                'title': title,
+                'thumbnail': thumbnail,
+                'channel': channel,
+                'url': f'https://www.youtube.com/watch?v={video_id}'
+            })
+
+        return jsonify({'results': results})
+
+    except Exception as e:
+        return jsonify({'error': f'Error en búsqueda: {str(e)}'}), 500
 
 @app.route('/api/add_song', methods=['POST'])
 def add_song():
