@@ -842,8 +842,8 @@
                 startTimeUpdate(seekTime);
             });
 
-            // Update progress every second
-            setInterval(updateProgress, 1000);
+            // Note: updateProgress is disabled to avoid conflicts with local time tracking
+            // setInterval(updateProgress, 1000);
 
             // Unified mode button (4 modes cycle)
             const modeBtn = document.getElementById('modeBtn');
