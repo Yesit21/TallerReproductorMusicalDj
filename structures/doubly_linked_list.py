@@ -11,7 +11,7 @@ class DoublyLinkedList:
         self.head = None
         self.tail = None
         self.current = None
-        self.repeat = False  # Modo repeat all
+        self.repeat = False  # Modo repeat: False=off, True=repeat all, 'one'=repeat one
 
     def add_song_end(self, song):
         new_node = Node(song)
@@ -45,9 +45,12 @@ class DoublyLinkedList:
         return song_removed
 
     def next_song(self):
-        if self.current and self.current.next:
+        if self.repeat == 'one':
+            # Repeat one: stay on current song
+            return self.current.song if self.current else None
+        elif self.current and self.current.next:
             self.current = self.current.next
-        elif self.repeat and self.head:
+        elif self.repeat == True and self.head:  # repeat_all
             self.current = self.head
         return self.current.song if self.current else None
 
@@ -75,5 +78,14 @@ class DoublyLinkedList:
         for song in songs:
             self.add_song_end(song)
 
-    def toggle_repeat(self):
-        self.repeat = not self.repeat
+    def set_mode(self, mode):
+        """Set playback mode: 'order', 'shuffle', 'repeat_one', 'repeat_all'"""
+        if mode == 'order':
+            self.repeat = False
+        elif mode == 'shuffle':
+            self.shuffle()
+            self.repeat = False
+        elif mode == 'repeat_one':
+            self.repeat = 'one'
+        elif mode == 'repeat_all':
+            self.repeat = True

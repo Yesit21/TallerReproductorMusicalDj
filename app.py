@@ -120,16 +120,65 @@ def set_volume():
     player.set_volume(volume)
     return jsonify({'volume': volume})
 
+
+
+@app.route('/api/seek', methods=['POST'])
+def seek_position():
+    data = request.get_json()
+    position = data.get('position', 0)  # Position in seconds
+    try:
+        player.seek(position)
+        return jsonify({
+            'position': position,
+            'status': 'seeked'
+        })
+    except Exception as e:
+        return jsonify({
+            'position': position,
+            'error': str(e),
+            'note': 'Seek limitado: algunos formatos pueden no soportarlo completamente.'
+        })
+
+@app.route('/api/playback_status')
+def get_playback_status():
+    # Get current song duration from playlist
+    current_song = playlist.get_current()
+    if current_song and hasattr(current_song, 'duration'):
+        total_time = current_song.duration or 180  # Default 3 minutes
+    else:
+        total_time = 180  # Default
+
+    # For now, return placeholder - in a real implementation
+    # you'd track actual playback position
+    return jsonify({
+        'current_time': 0,  # Placeholder - would need pygame.mixer.music.get_pos()
+        'total_time': total_time
+    })
+
 @app.route('/api/shuffle', methods=['POST'])
 def toggle_shuffle():
     playlist.shuffle()
     return jsonify({'message': 'Playlist shuffled', 'status': 'success'})
 
-@app.route('/api/repeat', methods=['POST'])
-def toggle_repeat():
-    playlist.toggle_repeat()
-    status = "activado" if playlist.repeat else "desactivado"
-    return jsonify({'message': f'Modo repeat {status}', 'repeat': playlist.repeat})
+@app.route('/api/mode', methods=['POST'])
+def change_mode():
+    data = request.get_json()
+    mode = data.get('mode', 'order')
+
+    playlist.set_mode(mode)
+
+    if mode == 'order':
+        message = 'Modo orden normal activado'
+    elif mode == 'shuffle':
+        message = 'Modo aleatorio activado'
+    elif mode == 'repeat_one':
+        message = 'Modo repetir una canción activado'
+    elif mode == 'repeat_all':
+        message = 'Modo repetir lista activado'
+    else:
+        message = 'Modo desconocido'
+
+    return jsonify({'message': message, 'mode': mode})
 
 @app.route('/api/upload', methods=['POST'])
 def upload_file():

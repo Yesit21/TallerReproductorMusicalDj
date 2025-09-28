@@ -130,6 +130,51 @@
             min-width: 80px;
         }
 
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(26, 26, 26, 0.8);
+            border-radius: 10px;
+        }
+
+        #progressBar {
+            flex: 1;
+            height: 8px;
+            background: #333;
+            border-radius: 4px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        #progressBar::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #ffff00;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        #progressBar::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #ffff00;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        #currentTime, #totalTime {
+            color: #ffff00;
+            font-size: 14px;
+            font-weight: bold;
+            min-width: 40px;
+            text-align: center;
+        }
+
         .volume-container {
             display: flex;
             align-items: center;
@@ -400,25 +445,21 @@
             <div class="artist" id="artist">Selecciona una canción</div>
         </div>
 
-        <div class="progress-container">
-            <div class="progress-bar" id="progressBar">
-                <div class="progress-fill" id="progressFill"></div>
-            </div>
-            <div class="time-display">
-                <span id="currentTime">0:00</span>
-                <span id="totalTime">0:00</span>
-            </div>
-        </div>
-
         <div class="controls">
             <button class="control-btn" id="prevBtn">⏮</button>
             <button class="control-btn play-btn" id="playBtn">▶</button>
             <button class="control-btn" id="nextBtn">⏭</button>
         </div>
 
+        <!-- Progress Bar -->
+        <div class="progress-container">
+            <span id="currentTime">0:00</span>
+            <input type="range" id="progressBar" min="0" max="100" value="0" step="0.1">
+            <span id="totalTime">0:00</span>
+        </div>
+
         <div class="controls" style="margin-top: 10px;">
-            <button class="control-btn" id="shuffleBtn">🔀 Shuffle</button>
-            <button class="control-btn" id="repeatBtn">🔁 Repeat</button>
+            <button class="control-btn" id="modeBtn">🔁 Orden</button>
         </div>
 
         <div class="volume-container">
@@ -458,7 +499,6 @@
             const prevBtn = document.getElementById('prevBtn');
             const nextBtn = document.getElementById('nextBtn');
             const volumeSlider = document.getElementById('volumeSlider');
-            const progressBar = document.getElementById('progressBar');
             const playlistToggle = document.getElementById('playlistToggle');
             const playlist = document.getElementById('playlist');
             const dropZone = document.getElementById('dropZone');
@@ -647,8 +687,24 @@
                 });
             }
 
-            let currentDuration = 0;
+            let currentSongDuration = 0;
             let timeUpdateInterval = null;
+
+            function startTimeUpdate(startFrom = 0) {
+                if (timeUpdateInterval) clearInterval(timeUpdateInterval);
+                let currentTime = startFrom;
+                timeUpdateInterval = setInterval(() => {
+                    currentTime += 1;
+                    if (currentTime <= currentSongDuration) {
+                        currentTimeDisplay.textContent = formatTime(currentTime);
+                        // Update progress bar
+                        progressBar.value = currentTime;
+                        progressBar.max = currentSongDuration;
+                    } else {
+                        clearInterval(timeUpdateInterval);
+                    }
+                }, 1000);
+            }
 
             function playSong(index) {
                 fetch(`/api/play/${index}`, { method: 'POST' })
@@ -657,34 +713,14 @@
                     if (data.title) {
                         document.getElementById('songTitle').textContent = data.title;
                         document.getElementById('artist').textContent = data.artist;
-                        currentDuration = data.duration || 0;
-                        document.getElementById('totalTime').textContent = formatTime(currentDuration);
+                        currentSongDuration = data.duration || 0;
+                        document.getElementById('totalTime').textContent = formatTime(currentSongDuration);
                         playBtn.textContent = '⏸';
-                        startTimeUpdate();
+                        startTimeUpdate(0); // Start from beginning
                     }
                 });
             }
 
-            function formatTime(seconds) {
-                const mins = Math.floor(seconds / 60);
-                const secs = Math.floor(seconds % 60);
-                return `${mins}:${secs.toString().padStart(2, '0')}`;
-            }
-
-            function startTimeUpdate() {
-                if (timeUpdateInterval) clearInterval(timeUpdateInterval);
-                let currentTime = 0;
-                timeUpdateInterval = setInterval(() => {
-                    currentTime += 1;
-                    if (currentTime <= currentDuration) {
-                        document.getElementById('currentTime').textContent = formatTime(currentTime);
-                        const progressPercent = (currentTime / currentDuration) * 100;
-                        document.getElementById('progressFill').style.width = `${progressPercent}%`;
-                    } else {
-                        clearInterval(timeUpdateInterval);
-                    }
-                }, 1000);
-            }
 
             // Basic functionality (will be enhanced with Flask)
             playBtn.addEventListener('click', function() {
@@ -702,9 +738,9 @@
                     if (data.title) {
                         document.getElementById('songTitle').textContent = data.title;
                         document.getElementById('artist').textContent = data.artist;
-                        currentDuration = data.duration || 0;
-                        document.getElementById('totalTime').textContent = formatTime(currentDuration);
-                        startTimeUpdate();
+                        currentSongDuration = data.duration || 0;
+                        document.getElementById('totalTime').textContent = formatTime(currentSongDuration);
+                        startTimeUpdate(0); // Start from beginning for new song
                     }
                 });
             });
@@ -716,9 +752,9 @@
                     if (data.title) {
                         document.getElementById('songTitle').textContent = data.title;
                         document.getElementById('artist').textContent = data.artist;
-                        currentDuration = data.duration || 0;
-                        document.getElementById('totalTime').textContent = formatTime(currentDuration);
-                        startTimeUpdate();
+                        currentSongDuration = data.duration || 0;
+                        document.getElementById('totalTime').textContent = formatTime(currentSongDuration);
+                        startTimeUpdate(0); // Start from beginning for new song
                     }
                 });
             });
@@ -742,33 +778,109 @@
                 });
             });
 
-            // Shuffle and Repeat controls
-            const shuffleBtn = document.getElementById('shuffleBtn');
-            const repeatBtn = document.getElementById('repeatBtn');
 
-            shuffleBtn.addEventListener('click', function() {
-                fetch('/api/shuffle', { method: 'POST' })
-                .then(response => response.json())
-                .then(data => {
-                    alert(data.message);
-                    updatePlaylist(); // Refresh playlist display
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Error al activar shuffle');
-                });
+            // Progress bar handling
+            const progressBar = document.getElementById('progressBar');
+            const currentTimeDisplay = document.getElementById('currentTime');
+            const totalTimeDisplay = document.getElementById('totalTime');
+            let isDragging = false;
+
+            // Update progress bar periodically
+            function updateProgress() {
+                if (!isDragging && currentSongDuration > 0) {
+                    // Get current playback position from backend
+                    fetch('/api/playback_status')
+                    .then(response => response.json())
+                    .then(data => {
+                        const currentTime = data.current_time || 0;
+                        const totalTime = data.total_time || currentSongDuration;
+
+                        // Update displays
+                        currentTimeDisplay.textContent = formatTime(currentTime);
+                        totalTimeDisplay.textContent = formatTime(totalTime);
+
+                        // Update progress bar
+                        progressBar.max = totalTime;
+                        progressBar.value = currentTime;
+                    })
+                    .catch(error => {
+                        console.error('Error updating progress:', error);
+                    });
+                }
+            }
+
+            // Format time in MM:SS
+            function formatTime(seconds) {
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${mins}:${secs.toString().padStart(2, '0')}`;
+            }
+
+            // Handle progress bar scrubbing
+            progressBar.addEventListener('input', function() {
+                isDragging = true;
+                const seekTime = (progressBar.value / progressBar.max) * currentSongDuration;
+                currentTimeDisplay.textContent = formatTime(seekTime);
             });
 
-            repeatBtn.addEventListener('click', function() {
-                fetch('/api/repeat', { method: 'POST' })
+            progressBar.addEventListener('change', function() {
+                isDragging = false;
+                const seekTime = (progressBar.value / progressBar.max) * currentSongDuration;
+
+                // For now, just update the UI to show seek position
+                // Real seek requires more complex audio library setup
+                progressBar.value = seekTime;
+                currentTimeDisplay.textContent = formatTime(seekTime);
+
+                // Show message about seek limitation
+                if (!localStorage.getItem('seekMessageShown')) {
+                    alert('Seek visual activado. Para seek real de audio, se requiere configuración adicional de bibliotecas de audio.');
+                    localStorage.setItem('seekMessageShown', 'true');
+                }
+
+                // Reset time update to start from seek position
+                startTimeUpdate(seekTime);
+            });
+
+            // Update progress every second
+            setInterval(updateProgress, 1000);
+
+            // Unified mode button (4 modes cycle)
+            const modeBtn = document.getElementById('modeBtn');
+            let currentModeIndex = 0; // 0: order, 1: shuffle, 2: repeat_one, 3: repeat_all
+            const modes = [
+                { text: '🔁 Orden', value: 'order' },
+                { text: '🔀 Aleatorio', value: 'shuffle' },
+                { text: '🔂 Repetir Una', value: 'repeat_one' },
+                { text: '🔁 Repetir Lista', value: 'repeat_all' }
+            ];
+
+            modeBtn.addEventListener('click', function() {
+                // Cycle through modes
+                currentModeIndex = (currentModeIndex + 1) % modes.length;
+                const selectedMode = modes[currentModeIndex];
+
+                // Update button text immediately
+                modeBtn.textContent = selectedMode.text;
+                console.log('Changing to mode:', selectedMode.value, 'Index:', currentModeIndex);
+
+                // Apply mode
+                fetch('/api/mode', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mode: selectedMode.value })
+                })
                 .then(response => response.json())
                 .then(data => {
+                    console.log('Mode response:', data);
                     alert(data.message);
-                    repeatBtn.textContent = data.repeat ? '🔁 Repeat ON' : '🔁 Repeat OFF';
+                    if (selectedMode.value === 'shuffle') {
+                        updatePlaylist(); // Refresh after shuffle
+                    }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    alert('Error al cambiar modo repeat');
+                    alert('Error al cambiar modo');
                 });
             });
 
