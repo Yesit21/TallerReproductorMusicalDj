@@ -4,4 +4,5 @@ flask==3.0.0
 mutagen==1.47.0
 yt-dlp==2024.8.6
 google-api-python-client==2.110.0
-# pydub y numpy opcionales para ecualizador avanzado
+pydub==0.25.1
+# numpy opcional para ecualizador avanzado

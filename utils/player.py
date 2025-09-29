@@ -1,4 +1,14 @@
 import os
+import logging
+import tempfile
+
+# Configurar logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
+# Configurar directorio temporal para pydub
+temp_dir = os.path.join(os.path.dirname(__file__), '..', 'temp')
+os.makedirs(temp_dir, exist_ok=True)
+tempfile.tempdir = temp_dir
 
 # Configurar FFmpeg ANTES de importar pydub
 ffmpeg_paths = [
@@ -11,12 +21,12 @@ for path in ffmpeg_paths:
     if os.path.exists(path):
         # Configurar variable de entorno para FFmpeg
         os.environ['FFMPEG_BINARY'] = path
-        print(f"FFmpeg configurado: {path}")
+        logging.info(f"FFmpeg configurado: {path}")
         ffmpeg_found = True
         break
 
 if not ffmpeg_found:
-    print("Advertencia: FFmpeg no encontrado en rutas esperadas")
+    logging.warning("FFmpeg no encontrado en rutas esperadas")
 
 import pygame
 import threading
@@ -59,21 +69,21 @@ class Player:
             self.playing = True
 
         except Exception as e:
-            print(f"Error with pydub: {e}")
+            logging.error(f"Error with pydub: {e}")
             # Try pygame as last resort
             try:
                 pygame.mixer.music.load(song_path)
                 pygame.mixer.music.play()
                 self.playing = True
             except Exception as e2:
-                print(f"Error with pygame fallback: {e2}")
+                logging.error(f"Error with pygame fallback: {e2}")
                 self.playing = False
 
     def _play_pydub(self):
         try:
             pydub_play(self.current_audio)
         except Exception as e:
-            print(f"Pydub playback error: {e}")
+            logging.error(f"Pydub playback error: {e}")
         finally:
             self.playing = False
 

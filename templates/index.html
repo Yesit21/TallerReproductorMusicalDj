@@ -423,6 +423,107 @@
             }
         }
 
+        .equalizer-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .equalizer-controls {
+            display: flex;
+            justify-content: space-around;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .eq-band {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .eq-slider {
+            writing-mode: bt-lr;
+            -webkit-appearance: none;
+            width: 20px;
+            height: 100px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            outline: none;
+            transform: rotate(270deg);
+        }
+
+        .eq-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #4ecdc4;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .eq-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #4ecdc4;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        .eq-value {
+            color: #4ecdc4;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .equalizer-visualizer {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-end;
+            height: 120px;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+
+        .vis-band {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .vis-bar {
+            width: 25px;
+            height: 80px;
+            background: linear-gradient(to top, #4ecdc4, #ff6b6b);
+            border-radius: 12px 12px 0 0;
+            transform-origin: bottom;
+            transition: transform 0.1s ease-out;
+            box-shadow: 0 0 10px rgba(78, 205, 196, 0.5);
+            cursor: grab;
+            user-select: none;
+        }
+
+        .vis-bar:active {
+            cursor: grabbing;
+        }
+
+        .vis-bar.active {
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.8);
+        }
+
+        .vis-label {
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+            text-align: center;
+        }
+
         @media (max-width: 480px) {
             .player-container {
                 padding: 20px;
@@ -433,11 +534,31 @@
                 height: 150px;
                 font-size: 36px;
             }
+
+            .equalizer-controls {
+                gap: 5px;
+            }
+
+            .eq-slider {
+                height: 80px;
+            }
+
+            .equalizer-visualizer {
+                height: 100px;
+            }
+
+            .vis-bar {
+                width: 15px;
+                height: 60px;
+            }
         }
     </style>
 </head>
 <body>
     <div class="player-container">
+        <!-- Hidden audio element for playback -->
+        <audio id="audioPlayer" preload="none" style="display: none;"></audio>
+
         <div class="album-art" id="albumArt">🎵</div>
 
         <div class="song-info">
@@ -465,6 +586,65 @@
         <div class="volume-container">
             <span>🔊</span>
             <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.1" value="0.5">
+        </div>
+
+        <button class="playlist-btn" id="equalizerToggle">Mostrar Ecualizador</button>
+        <div class="equalizer-container" id="equalizerContainer" style="display: none;">
+            <h3 style="color: white; margin-bottom: 15px;">Ecualizador</h3>
+
+            <!-- Visualizer bars -->
+            <div class="equalizer-visualizer">
+                <div class="vis-band">
+                    <div class="vis-bar" id="visLow"></div>
+                    <span class="vis-label">Bajos</span>
+                </div>
+                <div class="vis-band">
+                    <div class="vis-bar" id="visMidLow"></div>
+                    <span class="vis-label">Medios Bajos</span>
+                </div>
+                <div class="vis-band">
+                    <div class="vis-bar" id="visMid"></div>
+                    <span class="vis-label">Medios</span>
+                </div>
+                <div class="vis-band">
+                    <div class="vis-bar" id="visMidHigh"></div>
+                    <span class="vis-label">Medios Altos</span>
+                </div>
+                <div class="vis-band">
+                    <div class="vis-bar" id="visHigh"></div>
+                    <span class="vis-label">Altos</span>
+                </div>
+            </div>
+
+            <!-- Control sliders -->
+            <div class="equalizer-controls">
+                <div class="eq-band">
+                    <label for="lowSlider" style="color: white; font-size: 12px;">Bajos</label>
+                    <input type="range" class="eq-slider" id="lowSlider" min="-100" max="100" step="1" value="0" orient="vertical">
+                    <span class="eq-value" id="lowValue">0</span>
+                </div>
+                <div class="eq-band">
+                    <label for="midLowSlider" style="color: white; font-size: 12px;">Medios Bajos</label>
+                    <input type="range" class="eq-slider" id="midLowSlider" min="-100" max="100" step="1" value="0" orient="vertical">
+                    <span class="eq-value" id="midLowValue">0</span>
+                </div>
+                <div class="eq-band">
+                    <label for="midSlider" style="color: white; font-size: 12px;">Medios</label>
+                    <input type="range" class="eq-slider" id="midSlider" min="-100" max="100" step="1" value="0" orient="vertical">
+                    <span class="eq-value" id="midValue">0</span>
+                </div>
+                <div class="eq-band">
+                    <label for="midHighSlider" style="color: white; font-size: 12px;">Medios Altos</label>
+                    <input type="range" class="eq-slider" id="midHighSlider" min="-100" max="100" step="1" value="0" orient="vertical">
+                    <span class="eq-value" id="midHighValue">0</span>
+                </div>
+                <div class="eq-band">
+                    <label for="highSlider" style="color: white; font-size: 12px;">Altos</label>
+                    <input type="range" class="eq-slider" id="highSlider" min="-100" max="100" step="1" value="0" orient="vertical">
+                    <span class="eq-value" id="highValue">0</span>
+                </div>
+            </div>
+            <button class="control-btn" id="resetEqBtn" style="margin-top: 10px;">Reset</button>
         </div>
 
         <div class="search-container">
@@ -495,6 +675,9 @@
     <script>
         // This will be connected to Flask backend
         document.addEventListener('DOMContentLoaded', function() {
+            console.log('JavaScript loaded successfully');
+            const audioPlayer = document.getElementById('audioPlayer');
+            console.log('Audio player element:', audioPlayer);
             const playBtn = document.getElementById('playBtn');
             const prevBtn = document.getElementById('prevBtn');
             const nextBtn = document.getElementById('nextBtn');
@@ -687,60 +870,79 @@
                 });
             }
 
-            let currentSongDuration = 0;
-            let timeUpdateInterval = null;
+            // Audio event listeners for real-time updates
+            audioPlayer.addEventListener('loadedmetadata', function() {
+                currentSongDuration = audioPlayer.duration || 0;
+                document.getElementById('totalTime').textContent = formatTime(currentSongDuration);
+                progressBar.max = currentSongDuration;
+            });
 
-            function startTimeUpdate(startFrom = 0) {
-                if (timeUpdateInterval) clearInterval(timeUpdateInterval);
-                let currentTime = startFrom;
-                timeUpdateInterval = setInterval(() => {
-                    currentTime += 1;
-                    if (currentTime <= currentSongDuration) {
-                        currentTimeDisplay.textContent = formatTime(currentTime);
-                        // Update progress bar
-                        progressBar.value = currentTime;
-                        progressBar.max = currentSongDuration;
-                    } else {
-                        clearInterval(timeUpdateInterval);
-                    }
-                }, 1000);
-            }
+            audioPlayer.addEventListener('timeupdate', function() {
+                const currentTime = audioPlayer.currentTime || 0;
+                currentTimeDisplay.textContent = formatTime(currentTime);
+                if (!isDragging) {
+                    progressBar.value = currentTime;
+                }
+            });
+
+            audioPlayer.addEventListener('ended', function() {
+                playBtn.textContent = '▶';
+                // Auto-play next song if available
+                nextBtn.click();
+            });
 
             function playSong(index) {
+                console.log('Playing song index:', index);
                 fetch(`/api/play/${index}`, { method: 'POST' })
                 .then(response => response.json())
                 .then(data => {
-                    if (data.title) {
+                    console.log('API response:', data);
+                    if (data.path) {
+                        console.log('Loading audio from:', data.path);
+                        // Load audio from the path with full URL
+                        audioPlayer.src = window.location.origin + data.path;
+                        console.log('Full audio URL:', audioPlayer.src);
+                        audioPlayer.load();
+                        audioPlayer.play().then(() => {
+                            console.log('Audio started playing');
+                        }).catch(error => {
+                            console.error('Audio play failed:', error);
+                        });
                         document.getElementById('songTitle').textContent = data.title;
                         document.getElementById('artist').textContent = data.artist;
-                        currentSongDuration = data.duration || 0;
-                        document.getElementById('totalTime').textContent = formatTime(currentSongDuration);
                         playBtn.textContent = '⏸';
-                        startTimeUpdate(0); // Start from beginning
+                    } else {
+                        console.error('No path in response');
                     }
+                })
+                .catch(error => {
+                    console.error('Fetch error:', error);
                 });
             }
 
 
-            // Basic functionality (will be enhanced with Flask)
+            // Audio controls using HTML5 audio element
             playBtn.addEventListener('click', function() {
-                fetch('/api/pause', { method: 'POST' })
-                .then(response => response.json())
-                .then(data => {
-                    playBtn.textContent = data.status === 'playing' ? '⏸' : '▶';
-                });
+                if (audioPlayer.paused) {
+                    audioPlayer.play();
+                    playBtn.textContent = '⏸';
+                } else {
+                    audioPlayer.pause();
+                    playBtn.textContent = '▶';
+                }
             });
 
             prevBtn.addEventListener('click', () => {
                 fetch('/api/prev', { method: 'POST' })
                 .then(response => response.json())
                 .then(data => {
-                    if (data.title) {
+                    if (data.path) {
+                        audioPlayer.src = window.location.origin + data.path;
+                        audioPlayer.load();
+                        audioPlayer.play();
                         document.getElementById('songTitle').textContent = data.title;
                         document.getElementById('artist').textContent = data.artist;
-                        currentSongDuration = data.duration || 0;
-                        document.getElementById('totalTime').textContent = formatTime(currentSongDuration);
-                        startTimeUpdate(0); // Start from beginning for new song
+                        playBtn.textContent = '⏸';
                     }
                 });
             });
@@ -749,12 +951,13 @@
                 fetch('/api/next', { method: 'POST' })
                 .then(response => response.json())
                 .then(data => {
-                    if (data.title) {
+                    if (data.path) {
+                        audioPlayer.src = window.location.origin + data.path;
+                        audioPlayer.load();
+                        audioPlayer.play();
                         document.getElementById('songTitle').textContent = data.title;
                         document.getElementById('artist').textContent = data.artist;
-                        currentSongDuration = data.duration || 0;
-                        document.getElementById('totalTime').textContent = formatTime(currentSongDuration);
-                        startTimeUpdate(0); // Start from beginning for new song
+                        playBtn.textContent = '⏸';
                     }
                 });
             });
@@ -771,11 +974,7 @@
             });
 
             volumeSlider.addEventListener('input', function() {
-                fetch('/api/volume', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ volume: parseFloat(volumeSlider.value) })
-                });
+                audioPlayer.volume = parseFloat(volumeSlider.value);
             });
 
 
@@ -825,34 +1024,12 @@
 
             progressBar.addEventListener('change', function() {
                 isDragging = false;
-                const seekTime = (progressBar.value / progressBar.max) * currentSongDuration;
-
-                // Update UI immediately
-                progressBar.value = seekTime;
+                const seekTime = progressBar.value;
+                audioPlayer.currentTime = seekTime;
                 currentTimeDisplay.textContent = formatTime(seekTime);
-
-                // Reset the time counter to start from seek position
-                if (timeUpdateInterval) clearInterval(timeUpdateInterval);
-                let currentTime = seekTime;
-                timeUpdateInterval = setInterval(() => {
-                    currentTime += 1;
-                    if (currentTime <= currentSongDuration) {
-                        currentTimeDisplay.textContent = formatTime(currentTime);
-                        progressBar.value = currentTime;
-                    } else {
-                        clearInterval(timeUpdateInterval);
-                    }
-                }, 1000);
-
-                // Show message about seek limitation
-                if (!localStorage.getItem('seekMessageShown')) {
-                    alert('Seek visual activado. La barra y contador funcionan correctamente. Para seek de audio real, instala FFmpeg.');
-                    localStorage.setItem('seekMessageShown', 'true');
-                }
             });
 
-            // Note: updateProgress is disabled to avoid conflicts with local time tracking
-            // setInterval(updateProgress, 1000);
+            // Audio playback is now handled by HTML5 audio element events
 
             // Unified mode button (4 modes cycle)
             const modeBtn = document.getElementById('modeBtn');
@@ -902,6 +1079,354 @@
 
             // Load initial playlist
             updatePlaylist();
+
+            // Equalizer functionality - wrapped in try-catch to prevent errors from affecting other features
+            try {
+                let audioContext = null;
+                let sourceNode = null;
+                let analyserNode = null;
+                let gainNode = null;
+                let filters = [];
+                let equalizerEnabled = false;
+                let animationId = null;
+                let dataArray = null;
+
+                const equalizerToggle = document.getElementById('equalizerToggle');
+                const equalizerContainer = document.getElementById('equalizerContainer');
+                const resetEqBtn = document.getElementById('resetEqBtn');
+
+                // Initialize equalizer
+                function initEqualizer() {
+                    if (!audioContext) {
+                        try {
+                            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                            gainNode = audioContext.createGain();
+                            analyserNode = audioContext.createAnalyser();
+
+                            // Configure analyser
+                            analyserNode.fftSize = 256;
+                            analyserNode.smoothingTimeConstant = 0.8;
+                            const bufferLength = analyserNode.frequencyBinCount;
+                            dataArray = new Uint8Array(bufferLength);
+
+                            gainNode.connect(audioContext.destination);
+
+                            // Create 5-band equalizer
+                            const frequencies = [60, 250, 1000, 4000, 8000]; // Hz
+                            filters = frequencies.map(freq => {
+                                const filter = audioContext.createBiquadFilter();
+                                filter.type = 'peaking';
+                                filter.frequency.value = freq;
+                                filter.Q.value = 1; // Quality factor
+                                filter.gain.value = 0; // dB
+                                return filter;
+                            });
+
+                            // Connect filters in series
+                            filters.reduce((prev, curr) => {
+                                prev.connect(curr);
+                                return curr;
+                            });
+                            filters[filters.length - 1].connect(analyserNode);
+                            analyserNode.connect(gainNode);
+                        } catch (e) {
+                            console.warn('Web Audio API not supported:', e);
+                        }
+                    }
+                }
+
+                // Connect audio element to equalizer
+                function connectToEqualizer() {
+                    if (!equalizerEnabled && audioContext && audioPlayer.src) {
+                        try {
+                            sourceNode = audioContext.createMediaElementSource(audioPlayer);
+                            sourceNode.connect(filters[0]);
+                            equalizerEnabled = true;
+                            startVisualization();
+                        } catch (e) {
+                            console.warn('Error connecting to equalizer:', e);
+                        }
+                    }
+                }
+
+                // Disconnect from equalizer
+                function disconnectFromEqualizer() {
+                    if (equalizerEnabled && sourceNode) {
+                        try {
+                            sourceNode.disconnect();
+                            if (audioContext) {
+                                sourceNode.connect(audioContext.destination);
+                            }
+                            equalizerEnabled = false;
+                            stopVisualization();
+                        } catch (e) {
+                            console.warn('Error disconnecting equalizer:', e);
+                        }
+                    }
+                }
+
+                // Start visualization
+                function startVisualization() {
+                    if (!animationId && analyserNode && dataArray) {
+                        animateBars();
+                    }
+                }
+
+                // Stop visualization
+                function stopVisualization() {
+                    if (animationId) {
+                        cancelAnimationFrame(animationId);
+                        animationId = null;
+                        // Reset bars to zero
+                        resetBars();
+                    }
+                }
+
+                // Reset bars to zero
+                function resetBars() {
+                    const barIds = ['visLow', 'visMidLow', 'visMid', 'visMidHigh', 'visHigh'];
+                    barIds.forEach(id => {
+                        const bar = document.getElementById(id);
+                        if (bar) {
+                            bar.style.transform = 'scaleY(0.1)';
+                            bar.classList.remove('active');
+                        }
+                    });
+                }
+
+                // Animate bars based on frequency data (only when not being manually controlled)
+                function animateBars() {
+                    if (!analyserNode || !dataArray) return;
+
+                    analyserNode.getByteFrequencyData(dataArray);
+
+                    // Frequency ranges for each band (approximate indices in FFT data)
+                    const bandRanges = [
+                        { start: 0, end: 10 },    // Low (0-60Hz approx)
+                        { start: 10, end: 25 },   // Mid-Low (60-250Hz approx)
+                        { start: 25, end: 50 },   // Mid (250-1000Hz approx)
+                        { start: 50, end: 80 },   // Mid-High (1000-4000Hz approx)
+                        { start: 80, end: 127 }   // High (4000Hz+ approx)
+                    ];
+
+                    const barIds = ['visLow', 'visMidLow', 'visMid', 'visMidHigh', 'visHigh'];
+
+                    bandRanges.forEach((range, index) => {
+                        // Calculate average amplitude for this frequency range
+                        let sum = 0;
+                        let count = 0;
+                        for (let i = range.start; i <= range.end && i < dataArray.length; i++) {
+                            sum += dataArray[i];
+                            count++;
+                        }
+                        const average = count > 0 ? sum / count : 0;
+
+                        // Normalize to 0-1 scale and apply some smoothing
+                        const normalizedValue = Math.min(average / 255, 1);
+                        const baseHeight = Math.max(normalizedValue * 0.5, 0.1); // Base height from audio
+
+                        // Get current manual adjustment
+                        const sliderValue = parseInt(document.getElementById(sliders[index].id).value) || 0;
+                        const manualScale = ((sliderValue + 100) / 200) * 1.9 + 0.1; // Manual adjustment scale
+
+                        // Combine audio level with manual adjustment
+                        const finalScale = Math.max(baseHeight, manualScale * 0.3) + (manualScale - 1) * 0.7;
+
+                        // Update bar height
+                        const bar = document.getElementById(barIds[index]);
+                        if (bar) {
+                            bar.style.transform = `scaleY(${Math.max(finalScale, 0.1)})`;
+
+                            // Add active class for high levels
+                            if (normalizedValue > 0.3) {
+                                bar.classList.add('active');
+                            } else {
+                                bar.classList.remove('active');
+                            }
+                        }
+                    });
+
+                    animationId = requestAnimationFrame(animateBars);
+                }
+
+                // Update filter gains
+                function updateFilterGain(filterIndex, gainValue) {
+                    if (filters[filterIndex]) {
+                        filters[filterIndex].gain.value = gainValue;
+                    }
+                }
+
+                // Update display values
+                function updateDisplayValue(sliderId, valueId, value) {
+                    const element = document.getElementById(valueId);
+                    if (element) {
+                        element.textContent = value + 'dB';
+                    }
+                }
+
+                // Event listeners for sliders
+                const sliders = [
+                    { id: 'lowSlider', valueId: 'lowValue', index: 0, barId: 'visLow' },
+                    { id: 'midLowSlider', valueId: 'midLowValue', index: 1, barId: 'visMidLow' },
+                    { id: 'midSlider', valueId: 'midValue', index: 2, barId: 'visMid' },
+                    { id: 'midHighSlider', valueId: 'midHighValue', index: 3, barId: 'visMidHigh' },
+                    { id: 'highSlider', valueId: 'highValue', index: 4, barId: 'visHigh' }
+                ];
+
+                sliders.forEach(slider => {
+                    const sliderElement = document.getElementById(slider.id);
+                    const barElement = document.getElementById(slider.barId);
+                    if (sliderElement) {
+                        sliderElement.addEventListener('input', function() {
+                            const value = parseInt(this.value);
+                            updateDisplayValue(slider.id, slider.valueId, value);
+                            updateFilterGain(slider.index, value);
+                            updateBarPosition(barElement, value);
+                        });
+                    }
+
+                    // Make bars interactive
+                    if (barElement) {
+                        makeBarInteractive(barElement, slider);
+                    }
+                });
+
+                // Function to make bars interactive
+                function makeBarInteractive(barElement, slider) {
+                    let isDragging = false;
+                    let startY = 0;
+                    let startValue = 0;
+
+                    function handleStart(e) {
+                        isDragging = true;
+                        startY = e.clientY || (e.touches && e.touches[0].clientY);
+                        startValue = parseInt(document.getElementById(slider.id).value);
+                        barElement.style.cursor = 'grabbing';
+                        e.preventDefault();
+                    }
+
+                    function handleMove(e) {
+                        if (!isDragging) return;
+
+                        const currentY = e.clientY || (e.touches && e.touches[0].clientY);
+                        const deltaY = startY - currentY;
+                        const barHeight = barElement.parentElement.offsetHeight;
+                        const sensitivity = 200 / barHeight; // Adjust sensitivity
+                        const deltaValue = Math.round(deltaY * sensitivity);
+
+                        let newValue = startValue + deltaValue;
+                        newValue = Math.max(-100, Math.min(100, newValue));
+
+                        // Update slider and filter
+                        const sliderElement = document.getElementById(slider.id);
+                        sliderElement.value = newValue;
+                        updateDisplayValue(slider.id, slider.valueId, newValue);
+                        updateFilterGain(slider.index, newValue);
+                        updateBarPosition(barElement, newValue);
+
+                        e.preventDefault();
+                    }
+
+                    function handleEnd() {
+                        isDragging = false;
+                        barElement.style.cursor = 'grab';
+                    }
+
+                    // Mouse events
+                    barElement.addEventListener('mousedown', handleStart);
+                    document.addEventListener('mousemove', handleMove);
+                    document.addEventListener('mouseup', handleEnd);
+
+                    // Touch events
+                    barElement.addEventListener('touchstart', handleStart);
+                    document.addEventListener('touchmove', handleMove);
+                    document.addEventListener('touchend', handleEnd);
+
+                    barElement.style.cursor = 'grab';
+                }
+
+                // Update bar position based on slider value
+                function updateBarPosition(barElement, value) {
+                    if (barElement) {
+                        // Convert value (-100 to 100) to scale (0.1 to 2.0)
+                        const scale = ((value + 100) / 200) * 1.9 + 0.1; // 0.1 to 2.0
+                        barElement.style.transform = `scaleY(${scale})`;
+
+                        // Change color based on value
+                        if (value > 0) {
+                            barElement.style.background = 'linear-gradient(to top, #4ecdc4, #00ff88)';
+                        } else if (value < 0) {
+                            barElement.style.background = 'linear-gradient(to top, #ff6b6b, #ff4444)';
+                        } else {
+                            barElement.style.background = 'linear-gradient(to top, #4ecdc4, #ff6b6b)';
+                        }
+                    }
+                }
+
+                // Toggle equalizer visibility
+                if (equalizerToggle) {
+                    equalizerToggle.addEventListener('click', function() {
+                        if (equalizerContainer.style.display === 'none') {
+                            equalizerContainer.style.display = 'block';
+                            equalizerToggle.textContent = 'Ocultar Ecualizador';
+                            initEqualizer();
+                            connectToEqualizer();
+                        } else {
+                            equalizerContainer.style.display = 'none';
+                            equalizerToggle.textContent = 'Mostrar Ecualizador';
+                            disconnectFromEqualizer();
+                        }
+                    });
+                }
+
+                // Auto-start visualization when audio plays
+                if (audioPlayer) {
+                    audioPlayer.addEventListener('play', function() {
+                        if (equalizerEnabled && !animationId) {
+                            startVisualization();
+                        }
+                    });
+
+                    audioPlayer.addEventListener('pause', function() {
+                        stopVisualization();
+                    });
+
+                    audioPlayer.addEventListener('ended', function() {
+                        stopVisualization();
+                    });
+                }
+
+                // Reset equalizer
+                if (resetEqBtn) {
+                    resetEqBtn.addEventListener('click', function() {
+                        sliders.forEach(slider => {
+                            const sliderElement = document.getElementById(slider.id);
+                            const barElement = document.getElementById(slider.barId);
+                            if (sliderElement) {
+                                sliderElement.value = 0;
+                                updateDisplayValue(slider.id, slider.valueId, 0);
+                                updateFilterGain(slider.index, 0);
+                                updateBarPosition(barElement, 0);
+                            }
+                        });
+                    });
+                }
+
+                // Resume audio context on user interaction
+                document.addEventListener('click', function() {
+                    if (audioContext && audioContext.state === 'suspended') {
+                        audioContext.resume();
+                    }
+                });
+
+            } catch (error) {
+                console.warn('Equalizer initialization failed:', error);
+                // Hide equalizer controls if not supported
+                const equalizerToggle = document.getElementById('equalizerToggle');
+                if (equalizerToggle) {
+                    equalizerToggle.style.display = 'none';
+                }
+            }
         });
     </script>
 </body>
