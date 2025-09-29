@@ -1,26 +1,33 @@
 # Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*$py.class
+*.so
 .Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.env
+.venv
 env/
 venv/
-.venv/
-pip-log.txt
-pip-delete-this-directory.txt
-.tox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.log
-.git
-.mypy_cache
-.pytest_cache
-.hypothesis
+ENV/
+env.bak/
+venv.bak/
 
 # IDE
 .vscode/
@@ -32,9 +39,28 @@ coverage.xml
 .DS_Store
 Thumbs.db
 
-# Project specific
-*.mp3
-*.wav
-imagenes/*.jpg
-imagenes/*.png
-assets/
+# Logs
+*.log
+logs/
+
+# Database
+*.db
+*.sqlite3
+
+# Large binary files
+ffmpeg/
+*.exe
+*.zip
+*.msi
+*.dmg
+
+# Uploads (temporary files)
+uploads/*.part
+uploads/temp_*
+
+# Node modules (if any)
+node_modules/
+
+# Temporary files
+*.tmp
+*.temp
