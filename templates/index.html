@@ -827,19 +827,28 @@
                 isDragging = false;
                 const seekTime = (progressBar.value / progressBar.max) * currentSongDuration;
 
-                // For now, just update the UI to show seek position
-                // Real seek requires more complex audio library setup
+                // Update UI immediately
                 progressBar.value = seekTime;
                 currentTimeDisplay.textContent = formatTime(seekTime);
 
+                // Reset the time counter to start from seek position
+                if (timeUpdateInterval) clearInterval(timeUpdateInterval);
+                let currentTime = seekTime;
+                timeUpdateInterval = setInterval(() => {
+                    currentTime += 1;
+                    if (currentTime <= currentSongDuration) {
+                        currentTimeDisplay.textContent = formatTime(currentTime);
+                        progressBar.value = currentTime;
+                    } else {
+                        clearInterval(timeUpdateInterval);
+                    }
+                }, 1000);
+
                 // Show message about seek limitation
                 if (!localStorage.getItem('seekMessageShown')) {
-                    alert('Seek visual activado. Para seek real de audio, se requiere configuración adicional de bibliotecas de audio.');
+                    alert('Seek visual activado. La barra y contador funcionan correctamente. Para seek de audio real, instala FFmpeg.');
                     localStorage.setItem('seekMessageShown', 'true');
                 }
-
-                // Reset time update to start from seek position
-                startTimeUpdate(seekTime);
             });
 
             // Note: updateProgress is disabled to avoid conflicts with local time tracking

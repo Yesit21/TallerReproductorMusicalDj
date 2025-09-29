@@ -1,3 +1,23 @@
+import os
+
+# Configurar FFmpeg ANTES de importar pydub
+ffmpeg_paths = [
+    r'C:\ffmpeg\bin\ffmpeg.exe',
+    r'C:\ffmpeg\bin\ffmpeg',  # Sin extensión
+]
+
+ffmpeg_found = False
+for path in ffmpeg_paths:
+    if os.path.exists(path):
+        # Configurar variable de entorno para FFmpeg
+        os.environ['FFMPEG_BINARY'] = path
+        print(f"FFmpeg configurado: {path}")
+        ffmpeg_found = True
+        break
+
+if not ffmpeg_found:
+    print("Advertencia: FFmpeg no encontrado en rutas esperadas")
+
 import pygame
 import threading
 from pydub import AudioSegment
@@ -17,7 +37,7 @@ class Player:
         # Stop any current playback
         self.stop()
 
-        # Use pydub as primary for seek support
+        # Always try pydub first for seek support
         try:
             self.current_audio = AudioSegment.from_file(song_path)
 
@@ -39,8 +59,8 @@ class Player:
             self.playing = True
 
         except Exception as e:
-            print(f"Error with pydub, falling back to pygame: {e}")
-            # Fallback to pygame (without seek)
+            print(f"Error with pydub: {e}")
+            # Try pygame as last resort
             try:
                 pygame.mixer.music.load(song_path)
                 pygame.mixer.music.play()

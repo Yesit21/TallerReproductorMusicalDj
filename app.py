@@ -226,10 +226,23 @@ def download_song():
         filename = f"{uuid.uuid4().hex}.mp3"
         output_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
 
-        # Rutas de FFmpeg
-        ffmpeg_dir = os.path.join(os.path.dirname(__file__), 'ffmpeg', 'ffmpeg-8.0-essentials_build', 'bin')
-        ffmpeg_path = os.path.join(ffmpeg_dir, 'ffmpeg.exe')
-        ffprobe_path = os.path.join(ffmpeg_dir, 'ffprobe.exe')
+        # Rutas de FFmpeg - intenta múltiples ubicaciones
+        possible_paths = [
+            r'C:\ffmpeg\bin\ffmpeg.exe',  # Ruta estándar
+            os.path.join(os.path.dirname(__file__), 'ffmpeg', 'ffmpeg-8.0-essentials_build', 'bin', 'ffmpeg.exe'),  # Ruta relativa
+        ]
+
+        ffmpeg_path = None
+        ffprobe_path = None
+
+        for path in possible_paths:
+            if os.path.exists(path):
+                ffmpeg_path = path
+                ffprobe_path = path.replace('ffmpeg.exe', 'ffprobe.exe')
+                break
+
+        if not ffmpeg_path or not os.path.exists(ffmpeg_path):
+            return jsonify({'error': 'FFmpeg no encontrado. Instala FFmpeg en C:\\ffmpeg\\bin\\ o agrega al PATH.'}), 500
 
         # Configuración de yt-dlp para descarga rápida y calidad decente
         ydl_opts = {
